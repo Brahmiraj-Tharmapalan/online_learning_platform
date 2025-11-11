@@ -1,7 +1,20 @@
+/**
+ * Minimal fetch wrapper for the frontend.
+ * - Uses NEXT_PUBLIC_API_URL as the API base URL.
+ * - Sends credentials (cookies) with every request.
+ * - On 401, attempts a single refresh via /auth/refresh then retries once.
+ */
 export type ApiError = { error: string };
 
+/** Base API URL; include trailing /api in the environment variable. */
 const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+/**
+ * Perform an HTTP request to the backend API.
+ * @param path API path beginning with '/...'
+ * @param init RequestInit overrides
+ * @param _retried Internal flag to prevent infinite retry loops
+ */
 async function request<T>(path: string, init: RequestInit = {}, _retried = false): Promise<T> {
   const url = `${baseURL}${path}`.replace(/\/$/, '')
   const doFetch = () => fetch(url, {
@@ -38,6 +51,9 @@ async function request<T>(path: string, init: RequestInit = {}, _retried = false
   return data as T
 }
 
+/**
+ * Convenience API helpers bound to the configured base URL.
+ */
 export const api = {
   get: <T>(path: string, init?: RequestInit) => request<T>(path, { method: 'GET', ...(init || {}) }),
   post: <T, B = unknown>(path: string, body?: B, init?: RequestInit) =>
